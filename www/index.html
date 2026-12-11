@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เวทมนตร์นิทานคณิต</title>
+<meta name="claude:search" content="เกมคณิตศาสตร์ธีมนิทานแบบ AR สำหรับโทรศัพท์ใส่แว่น VR: เห็นโลกจริงผ่านกล้อง แล้วใช้มือจีบนิ้วเพื่อกด ลาก และวางลูกแก้วตัวเลขลงตะกร้าหรือหม้อยาวิเศษ มี 5 ด่านจากนิทาน เช่น หนูน้อยหมวกแดง สามลูกหมู แจ็คกับต้นถั่ว ซินเดอเรลลา โจทย์บวก ลบ คูณ และแบบรูป เล่นบนจอปกติได้ด้วย">
+<style>
+@font-face{font-family:Mali;font-weight:500;font-display:swap;src:url(lib/fonts/mali-thai-500.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:Mali;font-weight:500;font-display:swap;src:url(lib/fonts/mali-latin-500.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212,U+00D7}
+@font-face{font-family:Mali;font-weight:700;font-display:swap;src:url(lib/fonts/mali-thai-700.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:Mali;font-weight:700;font-display:swap;src:url(lib/fonts/mali-latin-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212,U+00D7}
+/* VOICE: storybook night, warm and playful, for children at a school open house
+   IDEA: a pop-up storybook stage floating in the real room, lit by fairy light
+   PICTURE: the 3D stage itself: sign, glowing number orbs, cauldron, fairy
+   COLOUR and TYPE: midnight violet, gold accent, rose support; Mali throughout
+   LAYOUT: full-bleed stage, slim HUD on top, one start card in the centre */
+:root{color-scheme:dark;--bg:#1b0f36;--ink:#fff7e6;--gold:#ffcf5a;--rose:#ff8fc8;--card:rgba(32,18,64,.92)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Mali,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px max(14px,env(safe-area-inset-left));pointer-events:none}
+.chip{background:var(--card);border:1px solid #ffffff22;border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px;white-space:nowrap}
+.chip b{color:var(--gold)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:10px 18px;font-weight:700;max-width:90vw;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+#ov{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 30%,#3a1f6e88,#0d0620ee);overflow:auto}
+#ov.hide,#hud.hide,#exit.hide{display:none}
+.card{width:min(560px,100%);background:var(--card);border:2px solid var(--gold);border-radius:24px;padding:clamp(20px,4vw,34px);box-shadow:0 20px 60px #0009}
+h1{margin:0 0 4px;font-size:clamp(30px,6vw,44px);line-height:1.05;color:var(--gold);text-wrap:balance}
+.sub{margin:0 0 18px;color:#e9dcff}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.steps div{background:#ffffff10;border-radius:14px;padding:10px;text-align:center;font-size:14px}
+.steps strong{display:block;font-size:20px;color:var(--rose)}
+.lv{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
+.lv label{flex:1 1 140px;border:2px solid #ffffff33;border-radius:14px;padding:10px 12px;cursor:pointer;min-height:44px}
+.lv input{accent-color:var(--gold)}
+.lv label:has(input:checked){border-color:var(--gold);background:#ffcf5a1a}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+button{font:700 17px Mali,system-ui,sans-serif;border:0;border-radius:16px;padding:12px 18px;min-height:48px;cursor:pointer;flex:1 1 180px}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.pri{background:var(--gold);color:#2a1450}
+.sec{background:var(--rose);color:#2a1450}
+.note{margin:14px 0 0;font-size:13px;color:#cbbbe8}
+#res{margin:0 0 14px;font-size:20px;color:var(--gold);font-weight:700}
+#res:empty{display:none}
+#exit{position:fixed;right:10px;bottom:10px;flex:none;min-height:40px;padding:6px 14px;font-size:14px;background:#0008;color:#fff;border:1px solid #fff5}
+@media(max-width:480px){.steps{grid-template-columns:1fr}.steps div{display:flex;gap:10px;align-items:center;text-align:left}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" class="hide"><span class="chip" id="hStory">ด่าน 1/5</span><span class="chip">ดาว <b id="hStars">0</b></span></div>
+<div id="toast"></div>
+<button id="exit" class="hide">ออกจากโหมดแว่น</button>
+<div id="ov">
+  <div class="card">
+    <h1>เวทมนตร์นิทานคณิต</h1>
+    <p class="sub">Magic of Fairytale · ผจญภัย 5 นิทาน แก้โจทย์คณิตด้วยมือของเรา</p>
+    <p id="res"></p>
+    <div class="steps">
+      <div><strong>กด</strong>จีบนิ้วโป้งกับนิ้วชี้ ที่นางฟ้าเพื่อขอคำใบ้</div>
+      <div><strong>ลาก</strong>จีบค้างที่ลูกแก้วตัวเลข แล้วขยับมือ</div>
+      <div><strong>วาง</strong>คลายนิ้วเหนือหม้อหรือตะกร้า</div>
+    </div>
+    <div class="lv" role="radiogroup" aria-label="ระดับ">
+      <label><input type="radio" name="lv" value="0" checked> ง่าย <small>(ป.1–3)</small></label>
+      <label><input type="radio" name="lv" value="1"> ท้าทาย <small>(ป.4–6)</small></label>
+    </div>
+    <div class="btns">
+      <button class="pri" id="bHead">ใส่แว่น: กล้อง + มือ</button>
+      <button class="sec" id="bScreen">เล่นบนจอ</button>
+    </div>
+    <p class="note">โหมดแว่นใช้กล้องหลังและเซนเซอร์หมุนของโทรศัพท์ กด "ใส่แว่น" แล้วอนุญาตให้ใช้กล้อง จากนั้นใส่โทรศัพท์เข้าแว่นโดยหันกล้องออกด้านหน้า ถ้ามองไม่เห็นมือ ให้จ้องจุดเล็งค้างไว้ หรือกดปุ่มบนแว่นแทน</p>
+  </div>
+</div>
+<video id="vid" playsinline muted autoplay style="display:none"></video>
+<script type="module">
+import * as THREE from './lib/three.module.js';
+{
+const $=id=>document.getElementById(id);
+const cv=$('c'),vid=$('vid');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.autoClear=false;
+const S=new THREE.Scene(),SKY=new THREE.Color('#2a1850');
+const cam=new THREE.PerspectiveCamera(55,1,0.03,60);
+const eyeCam=new THREE.PerspectiveCamera();
+const world=new THREE.Group(),stage=new THREE.Group();S.add(world,stage);
+S.add(new THREE.HemisphereLight('#ffe3f4','#3a2a6a',1.3));
+const sun=new THREE.DirectionalLight('#fff0d0',1.4);sun.position.set(2,4,2);S.add(sun);
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.7,...o});
+const mesh=(g,m,x=0,y=0,z=0,p=world)=>{const k=new THREE.Mesh(g,m);k.position.set(x,y,z);p.add(k);return k};
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const FONT='Mali, system-ui, sans-serif',NUMF='system-ui, Roboto, Arial, sans-serif';
+
+/* ---------- scenery (screen mode only) ---------- */
+mesh(new THREE.CircleGeometry(16,48),M('#2f7a55')).rotation.x=-Math.PI/2;
+for(let i=0;i<26;i++){const a=Math.PI*(0.15+0.7*Math.random())+Math.PI,r=3.5+Math.random()*6,x=Math.cos(a)*r,z=Math.sin(a)*r,h=1+Math.random()*1.6;
+  mesh(new THREE.CylinderGeometry(.07,.1,h*.45,6),M('#6b4226'),x,h*.22,z);
+  const t=mesh(new THREE.ConeGeometry(.45+Math.random()*.3,h,7),M(i%3?'#2e8b5f':'#53b97b'),x,h*.45+h*.5,z);t.rotation.y=Math.random()}
+for(let i=0;i<8;i++){const x=(Math.random()-.5)*5,z=-2.5-Math.random()*3;mesh(new THREE.CylinderGeometry(.04,.05,.18,8),M('#fff3e0'),x,.09,z);
+  const cap=mesh(new THREE.SphereGeometry(.14,12,8,0,Math.PI*2,0,Math.PI/2),M('#e23d5a'),x,.17,z);cap.scale.y=.7}
+{const cx=0,cz=-10,pink=M('#f6b9d6'),roof=M('#7b4bd1'),gold=M('#ffcf5a',{emissive:'#ffcf5a',emissiveIntensity:.6});
+ mesh(new THREE.BoxGeometry(3,2.2,1.4),pink,cx,1.1,cz);
+ for(const [x,h] of [[-1.7,3.6],[1.7,3.6],[0,4.6]]){mesh(new THREE.CylinderGeometry(.55,.6,h,16),pink,cx+x,h/2,cz);mesh(new THREE.ConeGeometry(.75,1.4,16),roof,cx+x,h+.7,cz);mesh(new THREE.SphereGeometry(.09),gold,cx+x,h+1.45,cz)}
+ mesh(new THREE.CylinderGeometry(.45,.45,.2,16,1,false,0,Math.PI),M('#5a2d1e'),cx,.6,cz+.71).rotation.x=Math.PI/2;
+ for(const x of [-1.7,0,1.7])mesh(new THREE.PlaneGeometry(.3,.45),gold,cx+x,2.6,cz+.62)}
+mesh(new THREE.SphereGeometry(.8,24,16),new THREE.MeshBasicMaterial({color:'#fff1c2'}),-6,8,-14);
+const spark=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(Array.from({length:900},(_,i)=>i%3==1?Math.random()*6:(Math.random()-.5)*14),3)),new THREE.PointsMaterial({color:'#ffe9a8',size:.05,transparent:true,opacity:.85}));
+world.add(spark);
+
+/* ---------- stage (all modes) ---------- */
+const POT=new THREE.Vector3(0,.75,-1.45);
+mesh(new THREE.CylinderGeometry(.24,.3,.57,16),M('#7a4b2a'),0,.285,-1.45,stage);
+const potG=new THREE.Group();potG.position.copy(POT);stage.add(potG);
+const potMat=M('#5b3a99',{side:THREE.DoubleSide,roughness:.5}),rimMat=M('#ffcf5a',{emissive:'#ffcf5a',emissiveIntensity:.2,metalness:.4,roughness:.3});
+mesh(new THREE.CylinderGeometry(.28,.2,.34,28,1,true),potMat,0,0,0,potG);
+mesh(new THREE.CircleGeometry(.2,28),potMat,0,-.17,0,potG).rotation.x=-Math.PI/2;
+mesh(new THREE.TorusGeometry(.28,.03,10,32),rimMat,0,.17,0,potG).rotation.x=Math.PI/2;
+const liquid=mesh(new THREE.CircleGeometry(.26,28),M('#9cf3ff',{emissive:'#9cf3ff',emissiveIntensity:.5}),0,.11,0,potG);liquid.rotation.x=-Math.PI/2;
+const potHit=mesh(new THREE.CylinderGeometry(.36,.3,.6,12),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),0,.08,0,potG);
+function canvasTex(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return [c.getContext('2d'),t]}
+const [potX,potTex]=canvasTex(256,128);
+const potLbl=new THREE.Sprite(new THREE.SpriteMaterial({map:potTex,depthTest:false}));potLbl.scale.set(.34,.17,1);potLbl.position.set(0,.36,0);potLbl.renderOrder=6;potG.add(potLbl);
+function drawPot(t){potX.clearRect(0,0,256,128);potX.fillStyle='#2a1450dd';potX.beginPath();potX.roundRect(8,14,240,100,40);potX.fill();potX.strokeStyle='#ffcf5a';potX.lineWidth=5;potX.stroke();
+  potX.fillStyle='#fff';potX.font=`700 54px ${NUMF}`;potX.textAlign='center';potX.textBaseline='middle';potX.fillText(t,128,66);potTex.needsUpdate=true}
+// sign
+const signG=new THREE.Group();signG.position.set(0,1.85,-2.1);stage.add(signG);
+mesh(new THREE.BoxGeometry(1.62,.86,.05),M('#7a4b2a'),0,0,-.03,signG);
+for(const x of [-.7,.7])mesh(new THREE.CylinderGeometry(.03,.03,1.85,8),M('#6b4226'),x,-.92,-.06,signG);
+const [sX,sTex]=canvasTex(1024,544);
+mesh(new THREE.PlaneGeometry(1.52,.8),new THREE.MeshBasicMaterial({map:sTex}),0,0,0,signG);
+const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('th',{granularity:'word'}):null;
+function wrap(ctx,text,maxW){const words=seg?[...seg.segment(text)].map(s=>s.segment):text.split(/(\s)/);const lines=[];let cur='';
+  for(const w of words){if(ctx.measureText(cur+w).width>maxW&&cur.trim()){lines.push(cur.trim());cur=w.trimStart()}else cur+=w}if(cur.trim())lines.push(cur.trim());return lines}
+let signState=['','',''];
+function drawSign(title,body,foot){signState=[title,body,foot];const x=sX;const g=x.createLinearGradient(0,0,0,544);g.addColorStop(0,'#fff8e8');g.addColorStop(1,'#ffe3c4');
+  x.fillStyle=g;x.fillRect(0,0,1024,544);x.strokeStyle='#7b4bd1';x.lineWidth=14;x.strokeRect(14,14,996,516);
+  x.textAlign='center';x.fillStyle='#6a2fc0';x.font=`700 58px ${FONT}`;x.fillText(title,512,96);
+  x.fillStyle='#2a1450';x.font=`700 46px ${FONT}`;const L=wrap(x,body,900).slice(0,4);L.forEach((l,i)=>x.fillText(l,512,180+i*62+(4-L.length)*20));
+  x.fillStyle='#c2185b';x.font=`700 38px ${FONT}`;x.fillText(foot,512,500);sTex.needsUpdate=true}
+// fairy
+const fairy=new THREE.Group();fairy.position.set(.95,1.35,-1.6);stage.add(fairy);
+mesh(new THREE.ConeGeometry(.07,.18,12),M('#ff8fc8'),0,-.06,0,fairy);
+mesh(new THREE.SphereGeometry(.05,16,12),M('#ffe0c8'),0,.07,0,fairy);
+mesh(new THREE.SphereGeometry(.055,16,8,0,Math.PI*2,0,Math.PI/2),M('#ffcf5a'),0,.08,0,fairy);
+const wingM=new THREE.MeshStandardMaterial({color:'#bdf4ff',transparent:true,opacity:.6,side:THREE.DoubleSide,emissive:'#7ee8ff',emissiveIntensity:.4});
+const wings=[-1,1].map(s=>{const w=mesh(new THREE.CircleGeometry(.08,16),wingM,s*.07,0,-.03,fairy);w.scale.set(1,1.5,1);w.rotation.z=s*.5;return w});
+const wand=mesh(new THREE.OctahedronGeometry(.03),M('#fff6a8',{emissive:'#fff6a8',emissiveIntensity:1}),-.1,.06,.02,fairy);
+const fairyHit=mesh(new THREE.SphereGeometry(.17,12,8),potHit.material,0,0,0,fairy);
+fairy.add(new THREE.PointLight('#ff9be0',1.2,1.5));
+
+/* ---------- stories ---------- */
+function split(t,max,k){k=Math.max(k,Math.ceil(t/max));const p=Array(k).fill(1);let r=t-k;while(r>0){const i=rnd(0,k-1);if(p[i]<max){p[i]++;r--}}return p}
+function sumQ(t,max,n,k){const parts=split(t,max,k),items=[...parts];while(items.length<n)items.push(rnd(1,max));return {mode:'sum',target:t,items:shuf(items),parts}}
+function pickQ(ans,c){const s=new Set([ans]);for(const v of c)if(v>0&&s.size<4)s.add(v);while(s.size<4){const v=ans+rnd(-6,6);if(v>0)s.add(v)}return {mode:'pick',answer:ans,items:shuf([...s])}}
+const ST=[
+ {name:'หนูน้อยหมวกแดง',pot:'#b9783f',liq:'#f7d78b',orb:'#e3342f',make(h){const t=h?rnd(15,25):rnd(6,10),q=sumQ(t,h?12:5,h?6:5,2);q.text=`เก็บแอปเปิ้ลใส่ตะกร้าให้ได้ ${t} ลูกพอดี เพื่อนำไปฝากคุณยาย`;q.hint=`เริ่มจาก ${q.parts[0]} แล้วหาอีก ${t-q.parts[0]}`;return q}},
+ {name:'สามลูกหมู',pot:'#b5523b',liq:'#e8a27c',orb:'#e0895a',make(h){const a=h?rnd(3,9):3,b=h?rnd(4,9):rnd(2,5),n=a*b,q=pickQ(n,[n+a,n-b,a+b,n+1]);q.text=`ลูกหมู ${a} ตัว ใช้อิฐสร้างบ้านตัวละ ${b} ก้อน รวมต้องใช้อิฐกี่ก้อน?`;q.hint=`นับเพิ่มทีละ ${b} ทั้งหมด ${a} ครั้ง`;return q}},
+ {name:'แจ็คกับต้นถั่ววิเศษ',pot:'#3f8f4a',liq:'#a6f08f',orb:'#5cc85a',make(h){const st=h?rnd(3,9):[2,5,10][rnd(0,2)],s0=h?rnd(1,20):st,s=[0,1,2,3].map(i=>s0+i*st),n=s0+4*st,q=pickQ(n,[n+st,n-1,n+1,s[3]+1]);q.text=`ต้นถั่วสูงขึ้นทุกวัน ${s.join(', ')} เมตร วันถัดไปจะสูงกี่เมตร?`;q.hint=`แต่ละวันสูงขึ้น ${st} เมตร`;return q}},
+ {name:'ซินเดอเรลลา',pot:'#f08a24',liq:'#ffe08a',orb:'#62b8f0',make(h){let q;if(h){const m=rnd(13,47),n=60-m;q=pickQ(n,[n+10,n-10,m,n+5]);q.text=`ตอนนี้เวลา 23:${m} น. อีกกี่นาทีจะถึงเที่ยงคืน?`;q.hint=`1 ชั่วโมง = 60 นาที ลองคิด 60 − ${m}`}else{const T=rnd(8,15),u=rnd(2,T-2),n=T-u;q=pickQ(n,[T+u,n+1,n-1,u]);q.text=`เหลือเวลา ${T} นาทีก่อนเที่ยงคืน เต้นรำไปแล้ว ${u} นาที เหลือเวลาอีกกี่นาที?`;q.hint=`นับถอยหลังจาก ${T} ไป ${u} ครั้ง`}return q}},
+ {name:'หม้อยาแม่มดใจดี',pot:'#4a2d85',liq:'#9cf3ff',orb:'#b46cff',make(h){let t,q;if(h){const a=rnd(3,6),b=rnd(4,8);t=a*b;q=sumQ(t,15,6,3);q.text=`ยาวิเศษต้องการพลัง ${a} × ${b} หน่วย ใส่ลูกแก้วให้รวมได้พอดี`}else{t=rnd(10,15);q=sumQ(t,7,6,3);q.text=`ยาวิเศษต้องการพลัง ${t} หน่วย ใส่ลูกแก้วให้รวมได้พอดี`}q.hint=`เริ่มจาก ${q.parts[0]} แล้วหาอีก ${t-q.parts[0]}`;return q}}];
+
+/* ---------- game state ---------- */
+let G={lv:0,hard:false,stars:0,miss:0,sum:0,q:null,busy:false,end:false},orbs=[];
+const ballG=new THREE.SphereGeometry(.085,28,18),hitG=new THREE.SphereGeometry(.125,12,8);
+let headset=false;
+function makeOrb(v,col,i,n){const o=new THREE.Group();const ball=new THREE.Mesh(ballG,M(col,{emissive:col,emissiveIntensity:.3,roughness:.25,metalness:.1}));o.add(ball);
+  const [x,t]=canvasTex(128,128);x.font=`700 ${v>99?52:68}px ${NUMF}`;x.textAlign='center';x.textBaseline='middle';x.lineWidth=10;x.strokeStyle='#2a1450';x.strokeText(v,64,70);x.fillStyle='#fff';x.fillText(v,64,70);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));sp.scale.setScalar(.15);sp.renderOrder=5;o.add(sp);const hit=new THREE.Mesh(hitG,potHit.material);o.add(hit);
+  const gap=headset?.2:.26,x0=(i-(n-1)/2)*gap;o.userData={v,ball:hit,home:new THREE.Vector3(x0,1.25+(i%2)*.06,-1.25-Math.abs(x0)*.25),phase:Math.random()*6,inPot:false,drag:false,spot:null};
+  hit.userData.orb=o;o.position.copy(POT);stage.add(o);return o}
+function setLevel(){for(const o of orbs){stage.remove(o)}orbs=[];G.miss=0;G.sum=0;G.busy=false;
+  const s=ST[G.lv],q=G.q=s.make(G.hard);potMat.color.set(s.pot);liquid.material.color.set(s.liq);liquid.material.emissive.set(s.liq);
+  q.items.forEach((v,i)=>orbs.push(makeOrb(v,s.orb,i,q.items.length)));
+  drawSign(`ด่าน ${G.lv+1}: ${s.name}`,q.text,q.mode==='sum'?'ลากลูกแก้วใส่หม้อจนรวมได้พอดี':'ลากลูกแก้วคำตอบที่ถูกใส่หม้อ');
+  drawPot(q.mode==='sum'?`${G.sum} / ${q.target}`:'?');hud()}
+function hud(){$('hStory').textContent=`ด่าน ${Math.min(G.lv+1,5)}/5 · ${ST[Math.min(G.lv,4)].name}`;$('hStars').textContent=G.stars}
+function start(hard){G={lv:0,hard,stars:0,miss:0,sum:0,q:null,busy:false,end:false};setLevel()}
+let toastT;function say(t){drawSign(signState[0],signState[1],t);if(headset)return;const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2200)}
+function emptyPot(){for(const o of orbs)if(o.userData.inPot){o.userData.inPot=false;o.scale.setScalar(1)}G.sum=0;if(G.q.mode==='sum')drawPot(`0 / ${G.q.target}`)}
+function drop(o){const q=G.q,u=o.userData;if(G.busy){return}
+  if(q.mode==='sum'){u.inPot=true;u.spot=new THREE.Vector3((Math.random()-.5)*.16,.1,(Math.random()-.5)*.16);o.scale.setScalar(.7);G.sum+=u.v;drawPot(`${G.sum} / ${q.target}`);tone(520+G.sum*12,.18);
+    if(G.sum===q.target)win();else if(G.sum>q.target){G.miss++;say(`เกินไป ${G.sum-q.target} แล้ว ลองใหม่นะ`);tone(180,.35,'triangle');G.busy=true;setTimeout(()=>{emptyPot();G.busy=false},900)}
+    else say(`อีก ${q.target-G.sum} ก็ครบแล้ว`)}
+  else{if(u.v===q.answer){u.inPot=true;u.spot=new THREE.Vector3(0,.1,0);o.scale.setScalar(.8);drawPot(String(u.v));win()}
+    else{G.miss++;u.shake=.6;say('ยังไม่ใช่ ลองคิดอีกครั้งนะ');tone(180,.35,'triangle')}}}
+function win(){G.busy=true;const st=G.miss===0?3:G.miss===1?2:1;G.stars+=st;hud();burst();[660,880,1100,1320].forEach((f,i)=>tone(f,.25,'sine',.15,i*.12));
+  drawSign(`ด่าน ${G.lv+1}: ${ST[G.lv].name}`,`เก่งมาก! ได้ ${st} ดาว`,G.lv<4?'กำลังไปนิทานเรื่องต่อไป...':'');
+  setTimeout(()=>{G.lv++;if(G.lv<5)setLevel();else finish()},2600)}
+function finish(){G.end=true;for(const o of orbs)stage.remove(o);orbs=[];drawPot('จบ');hud();
+  drawSign('จบการผจญภัยแล้ว!',`ได้ทั้งหมด ${G.stars} จาก 15 ดาว ${G.stars>=13?'สุดยอดนักเวทคณิต!':G.stars>=9?'เก่งมากเลย!':'ฝึกอีกนิดก็เป็นนักเวทแล้ว!'}`,'กดที่นางฟ้าเพื่อเล่นอีกครั้ง');
+  if(!headset){$('res').textContent=`ได้ ${G.stars} จาก 15 ดาว`;$('ov').classList.remove('hide')}}
+function tapFairy(){wand.userData.spin=1;tone(990,.2);tone(1320,.25,'sine',.12,.1);if(G.end){start(G.hard);return}if(G.q&&!G.busy)say('คำใบ้: '+G.q.hint)}
+
+/* ---------- sound ---------- */
+let AC;function tone(f,d=.15,type='sine',v=.15,delay=0){try{AC=AC||new AudioContext();if(AC.state==='suspended')AC.resume();const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+
+/* ---------- celebration ---------- */
+const parts=[],pG=new THREE.OctahedronGeometry(.025);
+function burst(){for(let i=0;i<40;i++){const m=new THREE.Mesh(pG,new THREE.MeshBasicMaterial({color:['#ffcf5a','#ff8fc8','#9cf3ff','#fff'][i%4],transparent:true}));m.position.copy(POT).y+=.15;
+  m.userData.v=new THREE.Vector3((Math.random()-.5)*1.6,1.2+Math.random()*1.4,(Math.random()-.5)*1.6);m.userData.t=0;stage.add(m);parts.push(m)}}
+
+/* ---------- input: one ray for finger, mouse, hand or gaze ---------- */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();const inp={held:null,dist:0,down:null,t0:0};const tmp=new THREE.Vector3();
+function pick(){const objs=[fairyHit,potHit,...orbs.filter(o=>!o.userData.inPot).map(o=>o.userData.ball)];const h=ray.intersectObjects(objs,false)[0];if(!h)return null;
+  if(h.object===fairyHit)return{k:'fairy',d:h.distance};if(h.object===potHit)return{k:'pot',d:h.distance};return{k:'orb',o:h.object.userData.orb,d:h.distance}}
+function overPot(){return ray.intersectObject(potHit,false).length>0||(inp.held&&inp.held.position.distanceTo(POT)<.32)}
+function press(){const h=pick();inp.down=h;inp.t0=performance.now();if(h&&h.k==='orb'&&!G.busy){inp.held=h.o;inp.dist=h.d;h.o.userData.drag=true;tone(700,.08)}}
+function release(){const o=inp.held;if(o){const over=overPot();inp.held=null;o.userData.drag=false;if(over)drop(o)}
+  else if(inp.down&&performance.now()-inp.t0<900){if(inp.down.k==='fairy')tapFairy();else if(inp.down.k==='pot'&&G.q&&G.q.mode==='sum'&&!G.busy&&G.sum>0){emptyPot();say('เทหม้อแล้ว เริ่มใหม่ได้เลย')}}
+  inp.down=null;rimMat.emissiveIntensity=.2}
+function follow(){if(!inp.held)return;const p=ray.ray.at(inp.dist,tmp);inp.held.position.copy(stage.worldToLocal(p));rimMat.emissiveIntensity=overPot()?1.2:.2}
+function setNdc(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1)}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(headset){btn=true;press();return}setNdc(e);ray.setFromCamera(ndc,cam);press()});
+cv.addEventListener('pointermove',e=>{if(headset)return;setNdc(e);ray.setFromCamera(ndc,cam)});
+cv.addEventListener('pointerup',e=>{if(headset){btn=false;release();return}setNdc(e);ray.setFromCamera(ndc,cam);release()});
+
+/* ---------- headset mode: camera passthrough, stereo, head + hand tracking ---------- */
+const bgS=new THREE.Scene(),bgCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);let vTex=null;
+const bgMat=new THREE.MeshBasicMaterial({depthWrite:false,depthTest:false});bgS.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),bgMat));
+const CAM_HFOV=66;let crop={rx:1,ry:1,ox:0,oy:0};
+const cursor=new THREE.Group();const ringM=new THREE.MeshBasicMaterial({color:'#fff',depthTest:false,transparent:true,opacity:.95});
+cursor.add(new THREE.Mesh(new THREE.RingGeometry(.012,.018,24),ringM));const fill=new THREE.Mesh(new THREE.CircleGeometry(.012,24),new THREE.MeshBasicMaterial({color:'#ffcf5a',depthTest:false,transparent:true}));cursor.add(fill);
+cursor.children.forEach(c=>c.renderOrder=9);cursor.visible=false;S.add(cursor);
+let q0=new THREE.Quaternion(),yaw0=new THREE.Quaternion(),haveOri=false,centred=false;
+const eu=new THREE.Euler(),qx=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5)),qz=new THREE.Quaternion(),Z=new THREE.Vector3(0,0,1),Y=new THREE.Vector3(0,1,0);
+addEventListener('deviceorientation',e=>{if(e.alpha==null)return;const d=Math.PI/180;eu.set(e.beta*d,e.alpha*d,-e.gamma*d,'YXZ');q0.setFromEuler(eu).multiply(qx);
+  const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;q0.multiply(qz.setFromAxisAngle(Z,-so*d));haveOri=true});
+function recentre(){const f=new THREE.Vector3(0,0,-1).applyQuaternion(q0);yaw0.setFromAxisAngle(Y,-Math.atan2(-f.x,-f.z));centred=true}
+let HL=null,hand={seen:false,x:.5,y:.5,pinch:false,last:0},lastVT=-1,btn=false,dwell={key:null,t:0,seen:0};
+async function initHands(){say('กำลังโหลดระบบจับมือ...');try{const V=await import('./lib/vision_bundle.js');
+  const fs=await V.FilesetResolver.forVisionTasks('./lib/wasm');
+  const opt=d=>({baseOptions:{modelAssetPath:'./lib/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.5,minTrackingConfidence:.5});
+  try{HL=await V.HandLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){HL=await V.HandLandmarker.createFromOptions(fs,opt('CPU'))}say('ยื่นมือออกไป แล้วจีบนิ้วเพื่อหยิบ')}
+  catch(e){say('โหลดระบบจับมือไม่ได้ ใช้การจ้องจุดเล็งแทน')}}
+function trackHand(now){if(!HL||vid.readyState<2||vid.currentTime===lastVT)return;lastVT=vid.currentTime;let r;try{r=HL.detectForVideo(vid,now)}catch(e){return}
+  const L=r.landmarks&&r.landmarks[0];if(!L){if(now-hand.last>400)hand.seen=false;return}
+  const a=vid.videoWidth/vid.videoHeight,dd=(p,q)=>Math.hypot((p.x-q.x)*a,p.y-q.y),ratio=dd(L[4],L[8])/Math.max(dd(L[0],L[9]),1e-3);
+  const mx=(L[4].x+L[8].x)/2,my=(L[4].y+L[8].y)/2;if(!hand.seen){hand.x=mx;hand.y=my}hand.x+=(mx-hand.x)*.55;hand.y+=(my-hand.y)*.55;hand.seen=true;hand.last=now;
+  const was=hand.pinch;if(!was&&ratio<.32)hand.pinch=true;else if(was&&ratio>.5)hand.pinch=false;
+  if(hand.pinch&&!was&&!btn)press();if(!hand.pinch&&was&&!btn)release()}
+function headsetFrame(now){if(haveOri){if(!centred)recentre();cam.quaternion.copy(yaw0).multiply(q0)}cam.updateMatrixWorld();
+  trackHand(now);
+  if(hand.seen){ndc.set(((hand.x-crop.ox)/crop.rx)*2-1,((1-hand.y-crop.oy)/crop.ry)*2-1)}else ndc.set(0,0);
+  ray.setFromCamera(ndc,cam);follow();
+  const h=inp.held?null:pick();const d=inp.held?inp.dist:h?h.d:.6*stage.scale.x/.45;cursor.position.copy(ray.ray.at(d*.98,tmp));cursor.quaternion.copy(cam.quaternion);
+  ringM.color.set(hand.pinch||btn?'#ff8fc8':hand.seen?'#9cf3ff':'#ffffff');
+  // gaze dwell when no hand is visible
+  let prog=0;if(!hand.seen&&!btn){let key=inp.held?(overPot()?'pot':null):h?(h.k==='orb'?h.o.uuid:h.k):null;
+    if(key)dwell.seen=now;else if(dwell.key&&now-dwell.seen<350)key=dwell.key;
+    if(key!==dwell.key){dwell.key=key;dwell.t=now}else if(key){prog=(now-dwell.t)/(inp.held?800:1500);if(prog>=1){dwell.t=now+1e9;if(inp.held)release();else{press();if(!inp.held)release()}}}}
+  else dwell.key=null;fill.scale.setScalar(Math.max(.001,Math.min(prog,1)))}
+function fitVideo(){const hw=innerWidth/2,h=innerHeight,va=hw/h,vw=vid.videoWidth||4,vh=vid.videoHeight||3,vv=vw/vh;
+  crop=vv>va?{rx:va/vv,ry:1}:{rx:1,ry:vv/va};crop.ox=(1-crop.rx)/2;crop.oy=(1-crop.ry)/2;if(vTex){vTex.repeat.set(crop.rx,crop.ry);vTex.offset.set(crop.ox,crop.oy)}
+  const f=(Math.max(vw,vh)/2)/Math.tan(CAM_HFOV/2*Math.PI/180);cam.fov=2*Math.atan(vh*crop.ry/2/f)*180/Math.PI;cam.aspect=va;cam.updateProjectionMatrix()}
+async function enterHeadset(){
+  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}},audio:false})}
+  catch(e){say('เปิดกล้องไม่ได้ กรุณาอนุญาตกล้องในการตั้งค่าแอป');return}
+  vid.srcObject=stream;try{await vid.play()}catch(e){}
+  try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch(e){}
+  vTex=new THREE.VideoTexture(vid);vTex.colorSpace=THREE.SRGBColorSpace;bgMat.map=vTex;bgMat.needsUpdate=true;
+  headset=true;centred=false;world.visible=false;cursor.visible=true;$('ov').classList.add('hide');$('hud').classList.add('hide');$('exit').classList.remove('hide');
+  stage.scale.setScalar(.45);stage.position.set(0,(-1.6+.25)*.45,-.35);cam.position.set(0,0,0);
+  start(hard());vid.onloadedmetadata=fitVideo;setTimeout(fitVideo,500);resize();if(!HL)initHands()}
+function exitHeadset(){headset=false;world.visible=true;cursor.visible=false;if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop());vid.srcObject=null}
+  try{document.exitFullscreen()}catch(e){}$('exit').classList.add('hide');$('hud').classList.remove('hide');stage.scale.setScalar(1);stage.position.set(0,0,0);resize();setLevel()}
+$('exit').onclick=exitHeadset;
+
+/* ---------- loop ---------- */
+const clock=new THREE.Clock();
+function resize(){R.setSize(innerWidth,innerHeight,false);if(headset){fitVideo();return}
+  const a=innerWidth/innerHeight;cam.position.set(0,1.42,.6);cam.quaternion.identity();cam.lookAt(0,1.3,-1.6);cam.aspect=a;cam.fov=Math.min(95,Math.max(52,2*Math.atan(.48/a)*180/Math.PI));cam.updateProjectionMatrix()}
+addEventListener('resize',resize);
+function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,now=performance.now();
+  fairy.position.y=1.35+Math.sin(t*2)*.03;wings.forEach((w,i)=>w.rotation.y=(i?1:-1)*Math.sin(t*18)*.6);fairy.rotation.y=Math.sin(t*.7)*.4;
+  if(wand.userData.spin){wand.rotation.y+=dt*20;wand.userData.spin-=dt;if(wand.userData.spin<0)wand.userData.spin=0}
+  spark.rotation.y+=dt*.02;liquid.position.y=.11+Math.sin(t*3)*.008;
+  if(headset)headsetFrame(now);else follow();
+  for(const o of orbs){const u=o.userData;if(u.drag)continue;const tg=u.inPot?tmp.copy(POT).add(u.spot):tmp.copy(u.home).setY(u.home.y+Math.sin(t*2+u.phase)*.02);
+    o.position.lerp(tg,Math.min(1,dt*8));if(u.shake>0){u.shake-=dt;o.position.x+=Math.sin(t*60)*.01}o.rotation.y+=dt*.6}
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i],u=p.userData;u.t+=dt;u.v.y-=dt*2.4;p.position.addScaledVector(u.v,dt*.6);p.rotation.x+=dt*6;p.material.opacity=1-u.t/1.6;if(u.t>1.6){stage.remove(p);parts.splice(i,1)}}
+  const W=innerWidth,H=innerHeight;R.setScissorTest(false);R.setViewport(0,0,W,H);R.setClearColor(headset?'#000':SKY);R.clear();
+  if(!headset){R.render(S,cam);return}
+  R.setScissorTest(true);const right=new THREE.Vector3(1,0,0).applyQuaternion(cam.quaternion);
+  for(let e=0;e<2;e++){R.setViewport(e*W/2,0,W/2,H);R.setScissor(e*W/2,0,W/2,H);if(vTex)R.render(bgS,bgCam);R.clearDepth();
+    eyeCam.copy(cam);eyeCam.position.copy(cam.position).addScaledVector(right,(e?1:-1)*.012);eyeCam.updateMatrixWorld();R.render(S,eyeCam)}}
+const hard=()=>document.querySelector('input[name=lv]:checked').value==='1';
+$('bScreen').onclick=()=>{tone(880,.12);$('ov').classList.add('hide');$('hud').classList.remove('hide');$('res').textContent='';start(hard())};
+$('bHead').onclick=()=>{tone(880,.12);$('res').textContent='';enterHeadset()};
+resize();start(false);R.setAnimationLoop(loop);
+document.fonts&&document.fonts.load(`700 40px Mali`).then(()=>{drawSign(...signState);if(G.q)drawPot(G.q.mode==='sum'?`${G.sum} / ${G.q.target}`:'?')}).catch(()=>{});
+}
+</script>
+</body>
+</html>

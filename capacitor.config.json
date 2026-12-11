@@ -1,0 +1,6 @@
+{
+  "appId": "com.openhouse.fairytalemath",
+  "appName": "เวทมนตร์นิทานคณิต",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

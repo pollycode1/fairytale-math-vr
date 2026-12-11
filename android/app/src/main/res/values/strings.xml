@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">เวทมนตร์นิทานคณิต</string>
+    <string name="title_activity_main">เวทมนตร์นิทานคณิต</string>
+    <string name="package_name">com.openhouse.fairytalemath</string>
+    <string name="custom_url_scheme">com.openhouse.fairytalemath</string>
+</resources>
